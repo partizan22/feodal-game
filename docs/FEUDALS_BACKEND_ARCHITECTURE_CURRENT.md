@@ -137,41 +137,11 @@ System-computed relationship може безпосередньо надават�
 
 ### 6.3. Динамічна характеристика
 
-Dynamic characteristic безперервно змінюється з Game Time між GameEvent.
-
-Загальна форма:
-
-`X[Te] = F(X[T0], Te - T0, own saved direct characteristics, own saved computed characteristics)`
-
-Під час advance dynamic characteristic не читає relationships і не звертається до інших Model.
-
-Всі значення, які вона використовує для інтервалу `T0 -> Te`, були зафіксовані на попередньому `commit()`.
-
-Якщо з dynamic characteristic пов'язаний trigger, бажано спростити закон зміни до одного effective parameter `P`:
-
-`X[Te] = F(X[T0], dt, P)`
-
-а де можливо:
-
-`X[Te] = X[T0] + P * dt`
-
-Це рекомендація, а не жорстке обмеження. Якщо один `P` принципово недостатній, дозволені кілька збережених параметрів.
-
-Умовну логіку, яку можна винести з `F`, бажано виносити в computed parameter(s), щоб `F` була простою, момент trigger-а було легко прогнозувати, а часову поведінку — легко перевіряти.
+Dynamic characteristic актуалізується базовим Model один раз при ініціалізації: `X(Te) = X(T0) + saved_rate * (Te - T0)` (з урахуванням технічного масштабу). Кожна dynamic характеристика автоматично має computed `*_rate`, формула `compute_*_rate()`; rate зберігається при commit для наступного інтервалу. Окремо декларувати rate не потрібно. Advance не читає relationships. Глобальна швидкість Game Time не впливає на rate.
 
 ## 7. Межі dynamic characteristics
 
-Dynamic calculation не повинна самостійно непомітно проходити через точку, в якій змінюються правила її подальшої динаміки.
-
-Такі точки забезпечуються trigger-механізмом.
-
-Типовий принцип:
-- до порога діє попередній saved rate/режим;
-- у точці порога виникає окрема GameEvent;
-- після цієї точки computed characteristics зберігають новий режим;
-- наступний часовий інтервал рахується вже за ним.
-
-Тому clamp до 0/capacity або подібна умовна логіка за можливості задається через rate/parameter, а не ускладнює саму `F`.
+Загальний механізм не застосовує clamp чи корекцію на порогах. Поведінку на межах визначає доменна логіка конкретних тригерів на етапі їх реалізації.
 
 ## 8. Ініціалізація Model
 
@@ -228,6 +198,8 @@ Relationship getter повертає Model або `LazyCollection`. Кожна �
 
 ## 11. Зберігання state всередині Model
 
+Доменний код звертається до характеристик як до властивостей (`$this->food`, `$this->army`, `$this->army_id`). Обов'язкові `__get()` / `__set()` делегують до контрольованих `getCharacteristic()` / `setCharacteristic()`. Явні методи — для інфраструктури. Генеруємо `@property` / `@property-read`; computed і computed-relation read-only; мутація списків через `[]` не підтримується.
+
 Game characteristics зберігаються в контрольованому внутрішньому state, а не як довільні mutable PHP properties.
 
 Для простих top-level values може використовуватись magic access, але реальна операція проходить через базову getter/setter infrastructure.
@@ -276,44 +248,11 @@ Wrapper:
 
 ## 14. Persistence у SQL
 
-Для кожного persistent Model type передбачається окрема основна SQL table.
-
-Основна таблиця містить:
-- `id`;
-- службові fields;
-- JSON/state field;
-- FK projection fields, необхідні для ефективного reverse lookup relationships.
-
-Основна частина game characteristics може зберігатися у JSON state.
-
-Треба розрізняти:
-1. domain state Model;
-2. SQL projection relationships;
-3. history snapshots.
-
-FK/junction fields — не незалежне джерело game state. Вони є persistence projection domain relationship.
-
-При зміні прямого relationship setter **негайно** синхронізує відповідні FK/junction projections у поточній SQL-транзакції GameEvent. Це необхідно, щоб reverse lookup одразу бачив актуальні зв'язки. Проєкції не стають другим джерелом domain state. При фінальному commit перевіряється/забезпечується їхня узгодженість, але оновлення не відкладається до цього моменту.
-
-Для relationship, де reverse lookup не потрібний, typed reference може залишатися лише в JSON без окремого SQL FK.
-
-Для many-to-many та аналогічних випадків використовуються junction tables.
+Авторитетна SQL-схема: `docs/WORKER_EVENTS_PERSISTENCE_V1.md`. Окрема таблиця екземплярів кожного типу містить ID, lifecycle, current_state_id та SQL-проєкції. Єдина таблиця `model_states` містить повні незмінні JSONB-знімки direct, dynamic, computed, trigger_states. Проєкції не є джерелом game state: setter позначає їх dirty, flush відбувається перед залежним SQL lookup або commit.
 
 ## 15. Commit
 
-`commit()` виконується наприкінці GameEvent після DFS і trigger checks.
-
-Commit повинен:
-- зберегти змінений direct state;
-- зберегти актуальні dynamic characteristics;
-- перерахувати та зберегти актуальні computed characteristics;
-- забезпечити узгодженість FK/junction projections, уже синхронізованих setter-ами в транзакції;
-- записати history snapshot, якщо history mode увімкнений;
-- зафіксувати службові записи GameEvent/scheduled trigger checks в одній узгодженій операції.
-
-Computed characteristics є частиною persisted state після commit і використовуються як зафіксовані параметри наступного часового інтервалу.
-
-SQL-транзакція **обов'язково** охоплює `event_action()`, DFS, trigger checks та фінальне збереження. Негайні projection writes видимі наступним lookup у цій транзакції, але не зовнішнім транзакціям до commit; при помилці відбувається rollback. Locking, retry/idempotency деталізуються в ТЗ.
+Після DFS та trigger checks кожна ініціалізована модель отримує один повний snapshot, навіть без зміни характеристик; `current_state_id` оновлюється атомарно. Computed values і rates перераховуються, temporal anchor = Te. Для видалених моделей зберігається останній доступний стан та lifecycle без виклику формул після видалення. Історія обов'язкова, без автоматичного очищення. SQL-транзакція охоплює всі зміни GameEvent, проєкції, черги та event_log.
 
 ## 16. `external_signature`
 
@@ -422,15 +361,7 @@ Worker не містить game business logic. Він лише вибирає �
 
 ## 20. Детермінований порядок GameEvent
 
-GameEvent обробляються послідовно.
-
-Якщо кілька подій мають однаковий `Te`, порядок повинен бути детермінованим, наприклад:
-
-`ORDER BY game_time, sequence/id`
-
-Наступна GameEvent з тим самим `Te` бачить уже committed result попередньої.
-
-Це особливо важливо для trigger events з `N = 0`.
+Worker обирає готові події за `scheduled_time ASC`, потім trigger перед user_action, потім ID ASC. Te = scheduled_time; прострочені тригери не зсуваються. Перед вибором worker присвоює поточний Game Time всім ще не запланованим user actions. Наступна подія на тому самому Te бачить committed result попередньої. Деталі — у `WORKER_EVENTS_PERSISTENCE_V1.md`.
 
 ## 21. Actions і naming methods
 
@@ -505,7 +436,7 @@ State trigger прив'язаний до boolean-умови та відстеж�
 
 Одна й та сама умова може переходити між станами багато разів, тому state trigger може спрацьовувати багаторазово. Для обох напрямків використовується один `on_trigger_{name}()`; якщо domain behavior залежить від напрямку переходу, method визначає актуальний state/transition.
 
-Technical previous-state state trigger-а зберігається infrastructure і не є domain characteristic Model. Під час створення моделі інфраструктура запам'ятовує результат `state_trigger_{name}()` як початковий стан **без спрацювання**; далі обробляє тільки фактичні переходи.
+Technical previous-state state trigger-а зберігається infrastructure у `model_states.trigger_states` і не є domain characteristic Model. Під час створення моделі інфраструктура запам'ятовує результат `state_trigger_{name}()` як початковий стан **без спрацювання**; далі обробляє тільки фактичні переходи.
 
 Типові приклади — `empty_food`, `empty_coins`, досягнення/вихід зі storage capacity та інші boolean boundaries, де важливі обидві зміни стану.
 
@@ -522,7 +453,7 @@ Event trigger також може спрацьовувати багатораз�
 `check_trigger_*()` не виконує Action.
 
 Він повертає прогноз:
-- `false`, `null` або `-1` — trigger не прогнозується;
+- `false` — trigger не прогнозується;
 - `N > 0` — trigger очікується через `N` одиниць Game Time;
 - `N = 0` — trigger уже повинен бути перевірений/спрацьовувати на поточному `Te`.
 
@@ -538,7 +469,7 @@ Scheduled record означає: у заданий Game Time створити Ga
 
 Він не означає безумовне виконання trigger action.
 
-Якщо до прогнозованого моменту умови змінилися, scheduled check не треба обов'язково видаляти. При його обробці `check_trigger_*()` може показати, що action більше не актуальна.
+При зміні прогнозу попередній scheduled check логічно скасовується, новий створюється окремим записом. Перед виконанням handler-а актуальність завжди перевіряється повторно.
 
 Усі trigger-и працюють однаково; архітектура не фіксує поділу на "активні" й "пасивні". Ці назви можуть використовуватися лише як умовна класифікація під час обговорення.
 
@@ -563,8 +494,8 @@ Scheduled record означає: у заданий Game Time створити Ga
 Часові межі довготривалих процесів задаються через trigger-механізм.
 
 Типовий патерн:
-- dynamic progress або інша dynamic characteristic;
-- computed current rate;
+- dynamic `remaining_time` у мілісекундах Game Time;
+- computed `remaining_time_rate`: логічно -1 під час роботи, 0 під час паузи;
 - trigger на boundary/completion;
 - scheduled trigger check у прогнозований момент.
 
@@ -589,68 +520,15 @@ EventContext повинен мати аварійний guard:
 
 ## 29. Game Time
 
-Game Time зберігається як integer у мікросекундах.
-
-Real time для sync — integer у мілісекундах.
-
-Таблиця синхронізацій містить приблизно:
-- `real_time`;
-- `game_time`;
-- `speed`.
-
-`speed` — скільки мікросекунд Game Time проходить за одну мілісекунду real time.
-
-Приклади:
-- `1000` -> x1;
-- `500` -> x0.5;
-- `10000` -> x10;
-- `0` -> pause.
-
-Поточний Game Time:
-
-`game_time_now = last_sync.game_time + (real_now - last_sync.real_time) * last_sync.speed`
-
-Зміна speed створює нову sync point.
-
-Перемотка Game Time вперед також створює нову sync point з більшим `game_time`.
-
-Normal GameClock не рухається назад.
+Один tick = 1 мс ігрового часу. `game_time = sync_game_time + round((real_time_ms - sync_real_time) * speed / 10)`. Speed 10 = 1:1. Paused зупиняє час і worker processing; speed 0 без paused дозволяє обробку готових подій. Te незмінний у GameEvent. Після простою адміністратор вручну визначає опорну точку перед запуском worker-а; автоматичної компенсації немає. Деталі game_clock і точності — у `WORKER_EVENTS_PERSISTENCE_V1.md`.
 
 ## 30. Історія станів
 
-Для debugging першого прототипу передбачається можливість зберігати повну історію committed state Model.
-
-StateSnapshot містить щонайменше:
-- `game_event_id`;
-- `game_time`;
-- `model_type`;
-- `model_id`;
-- повний serialized game state.
-
-Snapshot не містить runtime caches, EventContext, службові transient objects та інші process-local поля.
-
-Оскільки кілька GameEvent можуть мати однаковий `game_time`, одного timestamp недостатньо; `game_event_id`/sequence є обов'язковим для точного порядку.
-
-Історія лінійна. Паралельних history branches немає.
+Повна історія model_states, event_log та lifecycle моделей і тригерів обов'язкова в MVP. Snapshot для кожної ініціалізованої моделі в кожній успішній GameEvent, без автоматичного очищення. Порядок визначається event_id, не лише game_time.
 
 ## 31. Debug rewind
 
-Debug rewind — окремий інструмент поверх history, а не звичайна операція GameClock.
-
-При rewind недостатньо відновити лише JSON states Model.
-
-Необхідно узгоджено відновити весь persistent game state, зокрема:
-- states Model;
-- lifecycle created/deleted Model;
-- active scheduled trigger checks;
-- черги gameplay actions, якщо вони persistent;
-- persistent process/interaction state;
-- Game Time sync state;
-- RNG state/seed, якщо потрібне точне replay.
-
-Потрібно підтримувати відновлення видалених/створених entity через lifecycle/tombstone semantics.
-
-Точна техніка поводження з history після точки rewind може бути визначена в ТЗ: видалити майбутнє або позначити його неактуальним. Але нові паралельні history branches не створюються.
+Реалізація rewind, API та тестування — після реалізації MVP, не обов'язково наступна версія. SQL-структура та повна історія мають підтримувати майбутнє відновлення. Лінійна історія без гілок; майбутні події при rewind видаляються, user actions не replay-яться. Проєкт алгоритму — у `WORKER_EVENTS_PERSISTENCE_V1.md`.
 
 ## 32. Replay і randomness
 
@@ -662,24 +540,11 @@ Debug rewind — окремий інструмент поверх history, а н
 
 ## 33. Persistence consistency і transaction
 
-Одна GameEvent — логічна атомарна операція.
-
-У разі exception або action-cycle guard failure:
-- не можна залишати partial model state;
-- не можна частково commit-ити тільки частину взаємопов'язаних змін;
-- scheduled trigger checks, snapshots і model states повинні лишитися узгодженими.
-
-Межі SQL-транзакції зафіксовані: вона починається перед `event_action()` та включає всі подальші фази GameEvent до commit. У разі помилки весь набір змін, зокрема негайні FK/junction writes, відкочується. Lock strategy, retry та idempotency визначаються в ТЗ реалізації.
+Неочікувана помилка або guard failure: rollback усієї GameEvent, діагностика та зупинка worker-а. Подія залишається невиконаною. Очікуване доменне відхилення user action не зберігає доменних змін, але атомарно фіксує результат і причину; worker продовжує роботу.
 
 ## 34. User actions і черга worker
 
-Gameplay user action проходить через worker і стає GameEvent.
-
-API method `api_*` відповідає за зовнішню точку входу, validation/auth/request handling і постановку gameplay request на виконання.
-
-`user_*` — domain entry point самої GameEvent.
-
-Точний arbitration між user request queue і scheduled trigger checks, а також точний момент присвоєння `Te` user request можна визначити при реалізації worker queue, але всі GameEvent у підсумку мають єдиний детермінований порядок.
+API приймає player_id, model, instance_id, method, args, перевіряє формат, реєструє user_actions і повертає action_id. Авторизація користувачів не входить до MVP; player_id передається у запиті. Worker перевіряє ігрові права та допустимість дії на Te. Статуси pending/executed/rejected, причина відхилення зберігається. API не виконує gameplay domain logic. Контракт SQL та черг — у `WORKER_EVENTS_PERSISTENCE_V1.md`.
 
 ## 35. Realtime / API — тільки архітектурна межа
 
@@ -739,7 +604,7 @@ load persisted state
 advance dynamic characteristics to Te
     using only own saved direct/computed values
 capture initial_external_signature
-mark computed cache/state for current-Te recalculation as needed
+switch computed getters to live recalculation (no cache)
 ```
 
 DFS:
@@ -760,7 +625,7 @@ for related_model in union(previous_dfs_edges, current_dfs_neighbors(this)):
 Trigger check:
 
 ```text
-false/null/-1 -> no predicted event
+false         -> no predicted event
 N > 0         -> schedule check at Te + N
 N = 0         -> schedule separate check GameEvent at Te
 ```
@@ -771,9 +636,9 @@ Commit:
 persist direct state
 persist dynamic state
 recompute + persist computed state
-ensure relationship projections consistency (direct updates already made by setters)
+flush remaining dirty relationship projections
 persist trigger-check/GameEvent changes
-write history snapshot where enabled
+write mandatory full model_states snapshot for every initialized Model
 commit atomically
 ```
 
@@ -799,3 +664,20 @@ commit atomically
 18. Віртуальний `_id` повертає ID або ID[] без завантаження моделей, а getter звичайних ID characteristics має пріоритет.
 19. Lazy collection не кешує склад між ітераціями; кожний `foreach` фіксує власний актуальний snapshot ID.
 20. EventContext володіє внутрішнім IdentityMap-реєстром; `Model` реалізує ініціалізацію.
+
+
+## 39. Інтеграційні сценарії та критерії готовності MVP infrastructure
+
+Тести використовують спеціальні тестові моделі незалежно від доменної логіки гри, з реальною PostgreSQL persistence та контрольованим Game Time. Мінімальні сценарії:
+
+- Identity map, lazy initialization, створення/видалення, rollback lifecycle; magic properties та read-only/unknown field errors.
+- Direct/computed relationships, `_id` без ініціалізації, актуальні колекції, flush-before-query і rollback projections.
+- Лінійний advance з попереднім rate, незмінний Te, rate після commit, pause/resume процесу та глобальний speed.
+- DFS по зміненій signature, втрачені edges, цикли, нові моделі; перевірка тригерів усіх initialized моделей.
+- State trigger initial true без handler-а, обидва переходи, скасування/заміна прогнозу, повторна перевірка, event trigger і окрема GameEvent на тому самому Te.
+- Дві черги, прострочені події, tie-break trigger before user_action, призначення scheduled_time, paused та speed 0.
+- Повні snapshots навіть для незмінених initialized моделей, trigger_states, current_state_id, event_log та soft deletion.
+- API enqueue, action_id, pending/executed/rejected, перевірка прав і відхилення без domain changes.
+- Ін'єкція помилки в action/DFS/trigger check/commit: відсутність partial writes, джерело pending, worker stopped; повторний запуск без дублювання committed events.
+
+Готовність: усі сценарії проходять автоматизовано, міграції працюють на чистій БД, worker запускається і зупиняється контрольовано, помилки діагностуються, SQL та in-memory state узгоджені. Rewind не є критерієм готовності MVP. Конкретні тестові fixtures і реалізація — завдання Codex.
