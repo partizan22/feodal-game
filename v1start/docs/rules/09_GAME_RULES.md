@@ -7,18 +7,18 @@
 
 ---
 
-Цей документ — самодостатній опис основних правил V1. У `docs/rules/` збережено докладну специфікацію: умови, алгоритми, порядок подій, винятки та edge cases. Тематичні документи уточнюють основні правила, не змінюючи їх. Ці основні правила враховують погоджені зміни щодо Capital, Castle Occupation та заблокованого Castle.
+Цей документ — самодостатній опис основних правил V1. У `v1start/docs/rules/` збережено докладну специфікацію: умови, алгоритми, порядок подій, винятки та edge cases. Тематичні документи уточнюють основні правила, не змінюючи їх. Ці основні правила враховують погоджені зміни щодо Capital, Castle Occupation та заблокованого Castle.
 
 ## Детальні документи
 
-- [Загальні положення](rules/00_OVERVIEW.md) — §1, §32, §33, §34, §35
-- [Світ і області](rules/01_WORLD_AND_REGIONS.md) — §2, §3, §26, §29
-- [Замки й економіка](rules/02_CASTLES_AND_ECONOMY.md) — §4, §5, §6, §7, §12
-- [Війська](rules/03_ARMIES_AND_KNIGHTS.md) — §8, §9, §10, §11
-- [Переміщення](rules/04_MOVEMENT.md) — §13, §14, §15
-- [Бойова система](rules/05_COMBAT.md) — §16, §17, §18, §19, §20, §21, §22, §23, §24, §25, §30
-- [Приєднання територій](rules/06_TERRITORY_CONTROL.md) — §27, §28
-- [Заснування замків](rules/07_CASTLE_FOUNDING.md) — §31
+- [Загальні положення](00_OVERVIEW.md) — §1, §32, §33, §34, §35
+- [Світ і області](01_WORLD_AND_REGIONS.md) — §2, §3, §26, §29
+- [Замки й економіка](02_CASTLES_AND_ECONOMY.md) — §4, §5, §6, §7, §12
+- [Війська](03_ARMIES_AND_KNIGHTS.md) — §8, §9, §10, §11
+- [Переміщення](04_MOVEMENT.md) — §13, §14, §15
+- [Бойова система](05_COMBAT.md) — §16, §17, §18, §19, §20, §21, §22, §23, §24, §25, §30
+- [Приєднання територій](06_TERRITORY_CONTROL.md) — §27, §28
+- [Заснування замків](07_CASTLE_FOUNDING.md) — §31
 
 ---
 
@@ -26,7 +26,7 @@
 
 Світ — постійна шестикутна карта областей (Region). Гравець володіє одним або кількома замками (Castle), до яких прив'язані території, господарство й війська. Його початковий Castle є Capital, статус якої у V1 не переноситься. Процеси відбуваються в Game Time, а події, навіть з однаковим часом, обробляються послідовно.
 
-[Детальна специфікація §1](rules/00_OVERVIEW.md).
+[Детальна специфікація §1](00_OVERVIEW.md).
 
 ---
 
@@ -34,7 +34,7 @@
 
 Region може бути Neutral, Owned або Occupied. Нейтральна область допускає одночасне перебування Camp різних гравців без автоматичного бою. Власна область дає економічний потік до свого Castle й потребує утримання. Окупована область залишається у власності попереднього owner, але контролюється іншим гравцем через Camp; економічні потоки припиняються. Окупація зникає після виходу останньої Army окупанта з Camp. Formal owner не може пройти через свою Occupied Region Transit, тільки атакувати occupier із метою Camp. Occupation не столичної Castle Region дозволена, але Annexation її заборонена; вона блокує Castle.
 
-[Детальна специфікація §2](rules/01_WORLD_AND_REGIONS.md).
+[Детальна специфікація §2](01_WORLD_AND_REGIONS.md).
 
 ---
 
@@ -42,7 +42,7 @@ Region може бути Neutral, Owned або Occupied. Нейтральна о
 
 Зовнішні Region кожного Castle повинні утворювати безперервний ланцюг власних Region до Castle. Окупація проміжної Region може відрізати економічні потоки, але не змінює власності інших областей. Остаточна втрата територіального мосту робить відрізані Region нейтральними. Власник може відмовитися від звичайної Region, але не від Castle Region. Capital Region не можна атакувати чи пройти чужим Transit; інші Castle Region підпорядковані звичайним правилам Owned/Occupied з винятками блокування Castle і особливого Retreat.
 
-[Детальна специфікація §3](rules/01_WORLD_AND_REGIONS.md).
+[Детальна специфікація §3](01_WORLD_AND_REGIONS.md).
 
 ---
 
@@ -50,7 +50,7 @@ Region може бути Neutral, Owned або Occupied. Нейтральна о
 
 Wood, Stone, Iron та Food зберігаються локально в Castle; Wood/Stone/Iron — у Warehouse, Food — у Granary. Coins, Gold та Silver — глобальні баланси Player, але Gold/Silver production проходить через Castle: Occupied/disconnected Region та заблокований Castle не дають відповідних надходжень. Надлишок понад місткість сховища не накопичується.
 
-[Детальна специфікація §4](rules/02_CASTLES_AND_ECONOMY.md).
+[Детальна специфікація §4](02_CASTLES_AND_ECONOMY.md).
 
 ---
 
@@ -58,7 +58,7 @@ Wood, Stone, Iron та Food зберігаються локально в Castle;
 
 ResourceSite у Region виробляють ресурси залежно від рівня розвитку. Поліпшення відбуваються пошарово й оплачуються за правилами Upgrade. Надходження до Castle залежать від територіального контролю, зв'язності, блокування Castle та DistanceEfficiency.
 
-[Детальна специфікація §5](rules/02_CASTLES_AND_ECONOMY.md).
+[Детальна специфікація §5](02_CASTLES_AND_ECONOMY.md).
 
 ---
 
@@ -66,7 +66,7 @@ ResourceSite у Region виробляють ресурси залежно від
 
 Population, Soldier та Knight споживають Food. Camp у звичайній Region використовує місцеве виробництво; у неокупованій Castle Region Food власних Army враховується в балансі Castle. Під час Occupation Army occupier та Army власника у Camp поза Castle споживають місцеве Food за звичайними правилами, не зі складів Castle; Army у Movement компенсують Food у Coins аж до фактичного входу в Camp. У Movement замість Food сплачуються Coins; дефіцит Food також компенсується додатковими Coins. Фактичні запаси Food і Coins не можуть ставати від'ємними, а дефіцит може призупиняти Recruitment.
 
-[Детальна специфікація §6](rules/02_CASTLES_AND_ECONOMY.md).
+[Детальна специфікація §6](02_CASTLES_AND_ECONOMY.md).
 
 ---
 
@@ -74,7 +74,7 @@ Population, Soldier та Knight споживають Food. Camp у звичай�
 
 Castle має Building з рівнями, тривалістю та вартістю покращень. Якщо Castle Region окупована, Castle заблокований: повністю припиняються надходження ресурсів із Region і Coins від прив'язаних City, але Coin income власних Building і регулярні витрати зберігаються. Будівництво, Recruitment і створення Knight залишаються дозволеними за звичайних вимог. Palace визначає місця Knight і механізм їх заміни; Governor's House — кількість зовнішніх Region; Barracks — місткість Soldier і Recruitment. Warehouse/Granary зберігають ресурси, Forge відкриває Barracks, економічні Building виробляють Coins, Bank збільшує відповідний дохід.
 
-[Детальна специфікація §7](rules/02_CASTLES_AND_ECONOMY.md).
+[Детальна специфікація §7](02_CASTLES_AND_ECONOMY.md).
 
 ---
 
@@ -82,7 +82,7 @@ Castle має Building з рівнями, тривалістю та вартіс
 
 Knight — індивідуальний командир з ім'ям, home Castle і Experience. Він може існувати без Soldier. Experience зростає з часом і за участь у боях; бойовий досвід отримують лише лицарі, які вижили й брали участь у розрахунку.
 
-[Детальна специфікація §8](rules/03_ARMIES_AND_KNIGHTS.md).
+[Детальна специфікація §8](03_ARMIES_AND_KNIGHTS.md).
 
 ---
 
@@ -90,7 +90,7 @@ Knight — індивідуальний командир з ім'ям, home Cast
 
 V1 використовує шість Soldier Type: Light Infantry, Spearman, Swordsman, Heavy Infantry, Halberdier та Rider. Soldier одного типу враховуються кількістю, а не як індивідуальні об'єкти. Recruitment здійснюється у Castle, створює reserve Soldier та потребує часу, ресурсів і місця в Barracks.
 
-[Детальна специфікація §9](rules/03_ARMIES_AND_KNIGHTS.md).
+[Детальна специфікація §9](03_ARMIES_AND_KNIGHTS.md).
 
 ---
 
@@ -98,7 +98,7 @@ V1 використовує шість Soldier Type: Light Infantry, Spearman, S
 
 Unit містить рівно одного Knight та нуль або більше Soldier; склад можна змінювати тільки в home Castle. Army об'єднує один або більше Unit і має Commander-in-Chief з їхніх Knight. Об'єднання й поділ Army підпорядковані правилам стану й розташування. Knight не може загинути, доки в його Unit залишаються Soldier.
 
-[Детальна специфікація §10](rules/03_ARMIES_AND_KNIGHTS.md).
+[Детальна специфікація §10](03_ARMIES_AND_KNIGHTS.md).
 
 ---
 
@@ -106,7 +106,7 @@ Unit містить рівно одного Knight та нуль або біль
 
 Кожен Knight у Castle Region, у тому числі без Soldier, має режим розміщення **«у замку»** або **«поза замком»**; це не територіальний стан Army. Перехід між режимами миттєвий, у тому числі під час Regrouping та активної CombatSituation (попри command-lock), і доступний у будь-якому Castle власного Player незалежно від home Castle Knight, за достатньої Barracks Capacity; у чужому Castle неможливий. Movement усієї Army починається одночасно для всіх Unit. При Occupation Knight у режимі «у замку» переходять до `BlockedInCastle`; якщо вся Army залишається у замку, вона не розділяється. Якщо Army змішана, при Occupation кожен Unit «у замку» відділяється в окрему заблоковану Army, а всі Unit «поза замком» **залишаються разом у початковій Army** й відступають. Це стосується також Army, що вийшла з battle calculation через pre-battle Retreat / threshold `0`: її Unit не отримують бойових втрат. Якщо Commander залишився в замку, у відступаючій Army його замінює Knight з найбільшим Experience (при рівності — випадковий вибір з ігровим seed). Після завершення Occupation заблоковані Army повертаються у `Camp` без Regrouping, зі збереженням складу, Commander і режиму розміщення. Заблоковані Army не взаємодіють із зовнішніми військами; внутрішні merge/split між Army того самого заблокованого Castle та зміна Commander дозволені як виняток із вимоги звичайного `Camp`. Змінювати Soldier Unit можна лише в home Castle цього Knight.
 
-[Детальна специфікація §11](rules/03_ARMIES_AND_KNIGHTS.md).
+[Детальна специфікація §11](03_ARMIES_AND_KNIGHTS.md).
 
 ---
 
@@ -114,7 +114,7 @@ Unit містить рівно одного Knight та нуль або біль
 
 Knight, Soldier і резервні Soldier мають постійний Coin upkeep окремо від Food consumption. Upkeep залежить від актуального місця та стану військ; минулі періоди не перераховуються. Нестача Food створює додаткові витрати Coins.
 
-[Детальна специфікація §12](rules/02_CASTLES_AND_ECONOMY.md).
+[Детальна специфікація §12](02_CASTLES_AND_ECONOMY.md).
 
 ---
 
@@ -122,7 +122,7 @@ Knight, Soldier і резервні Soldier мають постійний Coin u
 
 Гравець задає Army Route та кінцеву Region. Для поточної Region Army входить із наміром Camp або Transit, який фіксується після входу. Пересування використовує базову тривалість Dt; зміна обставин не переписує вже зафіксований намір чи маршрутні дані.
 
-[Детальна специфікація §13](rules/04_MOVEMENT.md).
+[Детальна специфікація §13](04_MOVEMENT.md).
 
 ---
 
@@ -130,7 +130,7 @@ Knight, Soldier і резервні Soldier мають постійний Coin u
 
 Transit означає прохід без зупинки у Camp. Formal owner не може Transit через власну Occupied Region; чужий Transit через Capital Region заборонений. У Neutral Region він не створює територіального CombatSituation. Для Owned non-Occupied Region Transit може бути Aggressive або NonAggressive залежно від зафіксованого target opponent; Occupied Region має окремі правила.
 
-[Детальна специфікація §14](rules/04_MOVEMENT.md).
+[Детальна специфікація §14](04_MOVEMENT.md).
 
 ---
 
@@ -138,7 +138,7 @@ Transit означає прохід без зупинки у Camp. Formal owner 
 
 При NonAggressive Transit через Owned non-Occupied Region owner може дозволити прохід або битися, якщо є оборонний контекст. За відсутності явного вибору застосовується поточне Allow Transit. Для Aggressive Transit це правило не діє.
 
-[Детальна специфікація §15](rules/04_MOVEMENT.md).
+[Детальна специфікація §15](04_MOVEMENT.md).
 
 ---
 
@@ -146,7 +146,7 @@ Transit означає прохід без зупинки у Camp. Formal owner 
 
 Для правил розрізняємо три типи БС (без окремих моделей): **(1)** БС у зайнятій Region — реєструється при допустимому вході будь-якої Army, крім входу формального власника у свою неокуповану Region; захисники у Camp/Regrouping/entered-for-Camp визначаються на Start, за їх відсутності БС скасовується; **(2)** БС між Player у Neutral Region — при Registration фіксуються attacker і target Player, який вже має Army у Camp/Regrouping **або entered-for-Camp**; конкретні defenders визначаються на Start, за їх відсутності БС скасовується; **(3)** атаки Neutral Defense або City Raid — миттєві БС, всі етапи в одному game event. Для player-vs-player БС діє спільна FIFO-черга Region; Transit Army у V1 не можуть долучатися до defense й продовжують маршрут незалежно від battle.
 
-[Детальна специфікація §16](rules/05_COMBAT.md).
+[Детальна специфікація §16](05_COMBAT.md).
 
 ---
 
@@ -154,7 +154,7 @@ Transit означає прохід без зупинки у Camp. Formal owner 
 
 На CombatSituation Start визначаються потенційні захисники, включно з Camp, Regrouping та Army, що вже прямують до Camp, але без attackers інших unresolved CombatSituations. Допущені захисники з `EnteringCamp` гарантовано досягають `Camp` до Battle Start. Defender може ухвалювати передбойові рішення; дозволений pre-battle Retreat виводить війська з подальшого бойового розрахунку.
 
-[Детальна специфікація §17](rules/05_COMBAT.md).
+[Детальна специфікація §17](05_COMBAT.md).
 
 ---
 
@@ -162,7 +162,7 @@ Transit означає прохід без зупинки у Camp. Formal owner 
 
 Attacker має Target та Incidental Combat Threshold, обидва більше за нуль. Defender side використовує спільний поріг на основі participating Army. Поріг визначає готовність сторони залишити бій після відповідних втрат.
 
-[Детальна специфікація §18](rules/05_COMBAT.md).
+[Детальна специфікація §18](05_COMBAT.md).
 
 ---
 
@@ -170,7 +170,7 @@ Attacker має Target та Incidental Combat Threshold, обидва більш
 
 У Neutral Region Army у Camp **без Regrouping** може атакувати конкретного Player, який має Army в Camp/Regrouping **або entered-for-Camp**. Army в Regrouping сама не може ініціювати Attack. Така атака створює CombatSituation; інші власні Army автоматично до Attacker не приєднуються.
 
-[Детальна специфікація §19](rules/05_COMBAT.md).
+[Детальна специфікація §19](05_COMBAT.md).
 
 ---
 
@@ -178,7 +178,7 @@ Attacker має Target та Incidental Combat Threshold, обидва більш
 
 Сила Unit складається із сили Soldier для потрібного Attack/Defense режиму, особистої сили Knight і коефіцієнта Experience. Army отримує ефект свого Commander-in-Chief. Спільна Defender side підсумовує сили окремих Army.
 
-[Детальна специфікація §20](rules/05_COMBAT.md).
+[Детальна специфікація §20](05_COMBAT.md).
 
 ---
 
@@ -186,7 +186,7 @@ Attacker має Target та Incidental Combat Threshold, обидва більш
 
 Combat порівнює початкові сили сторін із випадковим Luck Factor. Функції втрат і loss thresholds визначають результат бою та частку втрат. Конкретні балансні функції й параметри належать конфігурації.
 
-[Детальна специфікація §21](rules/05_COMBAT.md).
+[Детальна специфікація §21](05_COMBAT.md).
 
 ---
 
@@ -194,7 +194,7 @@ Combat порівнює початкові сили сторін із випад
 
 Кілька Army Defender беруть участь як одна сторона, але зберігають власні структури, командирів і коефіцієнти. Поріг відступу й допустимий Retreat destination визначаються на рівні сторони.
 
-[Детальна специфікація §22](rules/05_COMBAT.md).
+[Детальна специфікація §22](05_COMBAT.md).
 
 ---
 
@@ -202,7 +202,7 @@ Combat порівнює початкові сили сторін із випад
 
 Retreat здійснюється в допустиму сусідню Region з урахуванням геометрії, присутності військ і пріоритетів. Для однієї combat side обирається один destination. Якщо законного напрямку немає, загальне правило примушує сторону битися з порогом втрат `100%`; поразка означає повне знищення учасників бою. Винятки для Castle Region: при Camp-bound атаці повністю розміщені «у замку» Army захисника з effective threshold `0` достроково виходять із бою без втрат, а решта б'ються з порогом `100%`; при Transit-атаці діють звичайні пороги без потреби у сусідньому напрямку Retreat.
 
-[Детальна специфікація §23](rules/05_COMBAT.md).
+[Детальна специфікація §23](05_COMBAT.md).
 
 ---
 
@@ -210,7 +210,7 @@ Retreat здійснюється в допустиму сусідню Region з 
 
 Після звичайного Retreat Army входить у сусідню Region і прямує до Camp. Якщо це чужа Owned Region, CombatSituation реєструється незалежно від наявності defender при вході; за відсутності defenders на Start БС скасовується, і Army завершує перехід до Camp. Лише фактичне досягнення Camp запускає Regrouping. Якщо під час нової CombatSituation армія знову програє та Retreat-ить, починається наступний Retreat, а не Regrouping у цій Region. Для Camp-bound атаки Castle Region без legal Retreat на Battle Start лише Army, повністю розміщені «у замку», з effective threshold `0` (включно з pre-battle Retreat) достроково виходять із бою без втрат; усі інші Army б'ються з порогом `100%` і при поразці повністю знищуються. При Occupation достроково виведені Army залишаються в замку в `BlockedInCastle`, не розділяючись; при перемозі захисника розміщення не змінюється. Виняток для не столичної Castle Region: після поразки від Camp-bound Attacker Unit у режимі «у замку» залишаються всередині та блокуються, Unit «поза замком» відступають. Після перемоги Transit Attacker у не столичній Castle Region усі Defender Army залишаються в цій Region без Retreat і Regrouping, зберігаючи попередній режим розміщення: «у замку» залишається «у замку», «поза замком» — «поза замком». Це стосується як учасників бою, так і тих, хто не брав участі через pre-battle Retreat або нульовий поріг втрат. Pre-battle Retreat теж вважається програшем. При звільненні Castle заблоковані Army не беруть участі в бою, а заміна occupier не завершує облогу. Переможець, залежно від наміру Camp або Transit, займає Camp, створює Occupation чи продовжує Route. Regrouping забороняє частину команд, але вважається Camp-presence для інших механік.
 
-[Детальна специфікація §24](rules/05_COMBAT.md).
+[Детальна специфікація §24](05_COMBAT.md).
 
 ---
 
@@ -218,7 +218,7 @@ Retreat здійснюється в допустиму сусідню Region з 
 
 Втрати визначаються через тимчасову Casualty Health, без постійного HP. Загальний budget втрат розподіляється між Unit і типами Soldier з перерозподілом надлишку. Knight не гине, поки в його Unit залишилися Soldier.
 
-[Детальна специфікація §25](rules/05_COMBAT.md).
+[Детальна специфікація §25](05_COMBAT.md).
 
 ---
 
@@ -226,7 +226,7 @@ Retreat здійснюється в допустиму сусідню Region з 
 
 Neutral Defense — абстрактна оборона Neutral Region, а не Army. Її можна атакувати окремою миттєвою дією з Camp, у формі миттєвої CombatSituation. Якщо є City, при цій атаці враховується її Defense. Neutral Defense відновлюється за передбачених умов.
 
-[Детальна специфікація §26](rules/01_WORLD_AND_REGIONS.md).
+[Детальна специфікація §26](01_WORLD_AND_REGIONS.md).
 
 ---
 
@@ -234,7 +234,7 @@ Neutral Defense — абстрактна оборона Neutral Region, а не 
 
 Annexation Neutral Region потребує Neutral Defense = 0, Camp-presence, територіального зв'язку та відсутності блокуючих чужих військ. Після накопичення control progress гравець виконує окрему дію Annexation з перевіркою Governor's House Capacity і Knight потрібного незаблокованого Castle.
 
-[Детальна специфікація §27](rules/06_TERRITORY_CONTROL.md).
+[Детальна специфікація §27](06_TERRITORY_CONTROL.md).
 
 ---
 
@@ -242,7 +242,7 @@ Annexation Neutral Region потребує Neutral Defense = 0, Camp-presence, �
 
 Current occupier може Annex звичайну Occupied Region за близькою процедурою, але не Castle Region; до заблокованого Castle нові Region також не можна Annex. Після успіху Region переходить до обраного Castle occupier, а зв'язність попереднього власника перераховується.
 
-[Детальна специфікація §28](rules/06_TERRITORY_CONTROL.md).
+[Детальна специфікація §28](06_TERRITORY_CONTROL.md).
 
 ---
 
@@ -250,7 +250,7 @@ Current occupier може Annex звичайну Occupied Region за близь
 
 City має довгостроковий wealth і частку active_wealth_ratio. Їх добуток задає поточне effective wealth. Зростання багатства, Coin income, відновлення активної частки й залежність від стану Region визначаються детальними правилами.
 
-[Детальна специфікація §29](rules/01_WORLD_AND_REGIONS.md).
+[Детальна специфікація §29](01_WORLD_AND_REGIONS.md).
 
 ---
 
@@ -258,7 +258,7 @@ City має довгостроковий wealth і частку active_wealth_ra
 
 City Raid — миттєва CombatSituation, ініційована Army у Camp проти City Defense; Neutral Defense не бере участі. Власну City атакувати не можна. Успіх дає Coins і скидає active_wealth_ratio; поразка залишає Army у тій самій Region; після поразки починається Regrouping; City Raid у Castle Region неможливий, оскільки заснування Castle в Region із City заборонене.
 
-[Детальна специфікація §30](rules/05_COMBAT.md).
+[Детальна специфікація §30](05_COMBAT.md).
 
 ---
 
@@ -266,7 +266,7 @@ City Raid — миттєва CombatSituation, ініційована Army у Cam
 
 У V1 Castle можна заснувати тільки в Neutral Region із Neutral Defense = 0 **та без City**. До завершення Founding діють Neutral rules, після — Owned rules; уже розпочатий Transit завершується без CombatSituation. Новий Castle не є Capital. Founder — Knight без Soldier у Camp; Founding має оплачуваний Start, час виконання, умови pause і cancel. Після завершення створюється Castle, зберігаються існуючі об'єкти Region, а founder переходить у його Palace slot. Уже розпочатий чужий Transit може завершитися.
 
-[Детальна специфікація §31](rules/07_CASTLE_FOUNDING.md).
+[Детальна специфікація §31](07_CASTLE_FOUNDING.md).
 
 ---
 
@@ -274,7 +274,7 @@ City Raid — миттєва CombatSituation, ініційована Army у Cam
 
 Основна стратегічна інформація відкрита, але повний майбутній Route чужої Army не показується. Напрямок руху розкривається за окремим часовим правилом, а owner отримує попередження про наближення.
 
-[Детальна специфікація §32](rules/00_OVERVIEW.md).
+[Детальна специфікація §32](00_OVERVIEW.md).
 
 ---
 
@@ -282,7 +282,7 @@ City Raid — миттєва CombatSituation, ініційована Army у Cam
 
 Для прототипу можливі AI Players із простими стратегіями; вони використовують ті самі правила, що й гравці.
 
-[Детальна специфікація §33](rules/00_OVERVIEW.md).
+[Детальна специфікація §33](00_OVERVIEW.md).
 
 ---
 
@@ -290,7 +290,7 @@ City Raid — миттєва CombatSituation, ініційована Army у Cam
 
 Ціни, тривалості, параметри, функції й коефіцієнти задає конфігурація. Структурні інваріанти Army/Unit, порядок подій, правила володіння, руху, бою, Annexation і Founding — частина фіксованої логіки.
 
-[Детальна специфікація §34](rules/00_OVERVIEW.md).
+[Детальна специфікація §34](00_OVERVIEW.md).
 
 ---
 
@@ -298,6 +298,6 @@ City Raid — миттєва CombatSituation, ініційована Army у Cam
 
 V1 не включає повноцінні alliances, політичну ієрархію, зміну власника Castle (хоча Occupation Castle Region можлива), торгівлю між Player, Fog of War, складну логістику, persistent HP та інші системи, відкладені на пізніші версії.
 
-[Детальна специфікація §35](rules/00_OVERVIEW.md).
+[Детальна специфікація §35](00_OVERVIEW.md).
 
 ---

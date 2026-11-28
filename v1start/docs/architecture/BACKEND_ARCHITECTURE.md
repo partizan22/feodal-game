@@ -97,7 +97,7 @@ GameEvent — одна логічно миттєва зміна світу.
 - Створення застосовує лише явно задекларовані defaults; відсутність обов'язкових значень — помилка. Новий instance доступний як готова Model тільки після успішного завершення `on_create()` і перевірки характеристик. Нова модель бере участь у DFS та trigger checks; для DFS її baseline означає «не існувала на початку події», а не дорівнює новій signature.
 - `$context->delete($model)` виконує логічне видалення. Видалені екземпляри зберігаються лише для rewind, а у звичайній обробці повністю виключені з `get/find`, relationships, DFS і trigger checks. Залежності активних моделей, на які вплинуло видалення, інвалідуються інфраструктурою; доменна логіка видаленої моделі не виконується.
 - Публічні методи: `get(class-string, int): Model` (exception, якщо немає), `find(class-string, int): ?Model`, `create(class-string, array): Model`, `delete(Model): void`, `gameTime(): int`. Доменні моделі не керують транзакцією або SQL безпосередньо. Помилки lifecycle, типів та характеристик переривають GameEvent з rollback.
-- Точний lifecycle, `on_create()`, PHP-контракт, правила SQL-проєкцій та винятків наведено в `docs/BASE_MODEL.md`; конкретне наповнення `relationships.yaml` буде визначено пізніше.
+- Точний lifecycle, `on_create()`, PHP-контракт, правила SQL-проєкцій та винятків наведено в [BASE_MODEL.md](BASE_MODEL.md); конкретне наповнення `relationships.yaml` буде визначено пізніше.
 
 ## 6. Типи характеристик
 
@@ -168,7 +168,7 @@ Domain relationship — логічний зв'язок між Model, а не SQL
 
 Domain relationship і фізичне представлення в SQL — різні рівні.
 
-Тип relationship (прямий або system-computed) **не визначається** cardinality. Дозволені прямі та system-computed зв'язки як одиничні, так і колекційні. Прямий зв'язок зберігається у domain state; system-computed розв'язується інфраструктурою. Повні правила getter/setter та lazy loading — у `docs/BASE_MODEL.md`.
+Тип relationship (прямий або system-computed) **не визначається** cardinality. Дозволені прямі та system-computed зв'язки як одиничні, так і колекційні. Прямий зв'язок зберігається у domain state; system-computed розв'язується інфраструктурою. Повні правила getter/setter та lazy loading — у [BASE_MODEL.md](BASE_MODEL.md).
 
 ## 10. Централізований опис relationships
 
@@ -248,7 +248,7 @@ Wrapper:
 
 ## 14. Persistence у SQL
 
-Авторитетна SQL-схема: `docs/WORKER_EVENTS_PERSISTENCE_V1.md`. Окрема таблиця екземплярів кожного типу містить ID, lifecycle, current_state_id та SQL-проєкції. Єдина таблиця `model_states` містить повні незмінні JSONB-знімки direct, dynamic, computed, trigger_states. Проєкції не є джерелом game state: setter позначає їх dirty, flush відбувається перед залежним SQL lookup або commit.
+Авторитетна SQL-схема: [WORKER_EVENTS_PERSISTENCE.md](WORKER_EVENTS_PERSISTENCE.md). Окрема таблиця екземплярів кожного типу містить ID, lifecycle, current_state_id та SQL-проєкції. Єдина таблиця `model_states` містить повні незмінні JSONB-знімки direct, dynamic, computed, trigger_states. Проєкції не є джерелом game state: setter позначає їх dirty, flush відбувається перед залежним SQL lookup або commit.
 
 ## 15. Commit
 
@@ -361,7 +361,7 @@ Worker не містить game business logic. Він лише вибирає �
 
 ## 20. Детермінований порядок GameEvent
 
-Worker обирає готові події за `scheduled_time ASC`, потім trigger перед user_action, потім ID ASC. Te = scheduled_time; прострочені тригери не зсуваються. Перед вибором worker присвоює поточний Game Time всім ще не запланованим user actions. Наступна подія на тому самому Te бачить committed result попередньої. Деталі — у `WORKER_EVENTS_PERSISTENCE_V1.md`.
+Worker обирає готові події за `scheduled_time ASC`, потім trigger перед user_action, потім ID ASC. Te = scheduled_time; прострочені тригери не зсуваються. Перед вибором worker присвоює поточний Game Time всім ще не запланованим user actions. Наступна подія на тому самому Te бачить committed result попередньої. Деталі — у [WORKER_EVENTS_PERSISTENCE.md](WORKER_EVENTS_PERSISTENCE.md).
 
 ## 21. Actions і naming methods
 
@@ -520,7 +520,7 @@ EventContext повинен мати аварійний guard:
 
 ## 29. Game Time
 
-Один tick = 1 мс ігрового часу. `game_time = sync_game_time + round((real_time_ms - sync_real_time) * speed / 10)`. Speed 10 = 1:1. Paused зупиняє час і worker processing; speed 0 без paused дозволяє обробку готових подій. Te незмінний у GameEvent. Після простою адміністратор вручну визначає опорну точку перед запуском worker-а; автоматичної компенсації немає. Деталі game_clock і точності — у `WORKER_EVENTS_PERSISTENCE_V1.md`.
+Один tick = 1 мс ігрового часу. `game_time = sync_game_time + round((real_time_ms - sync_real_time) * speed / 10)`. Speed 10 = 1:1. Paused зупиняє час і worker processing; speed 0 без paused дозволяє обробку готових подій. Te незмінний у GameEvent. Після простою адміністратор вручну визначає опорну точку перед запуском worker-а; автоматичної компенсації немає. Деталі game_clock і точності — у [WORKER_EVENTS_PERSISTENCE.md](WORKER_EVENTS_PERSISTENCE.md).
 
 ## 30. Історія станів
 
@@ -528,7 +528,7 @@ EventContext повинен мати аварійний guard:
 
 ## 31. Debug rewind
 
-Реалізація rewind, API та тестування — після реалізації MVP, не обов'язково наступна версія. SQL-структура та повна історія мають підтримувати майбутнє відновлення. Лінійна історія без гілок; майбутні події при rewind видаляються, user actions не replay-яться. Проєкт алгоритму — у `WORKER_EVENTS_PERSISTENCE_V1.md`.
+Реалізація rewind, API та тестування — після реалізації MVP, не обов'язково наступна версія. SQL-структура та повна історія мають підтримувати майбутнє відновлення. Лінійна історія без гілок; майбутні події при rewind видаляються, user actions не replay-яться. Проєкт алгоритму — у [WORKER_EVENTS_PERSISTENCE.md](WORKER_EVENTS_PERSISTENCE.md).
 
 ## 32. Replay і randomness
 
@@ -544,7 +544,7 @@ EventContext повинен мати аварійний guard:
 
 ## 34. User actions і черга worker
 
-API приймає player_id, model, instance_id, method, args, перевіряє формат, реєструє user_actions і повертає action_id. Авторизація користувачів не входить до MVP; player_id передається у запиті. Worker перевіряє ігрові права та допустимість дії на Te. Статуси pending/executed/rejected, причина відхилення зберігається. API не виконує gameplay domain logic. Контракт SQL та черг — у `WORKER_EVENTS_PERSISTENCE_V1.md`.
+API приймає player_id, model, instance_id, method, args, перевіряє формат, реєструє user_actions і повертає action_id. Авторизація користувачів не входить до MVP; player_id передається у запиті. Worker перевіряє ігрові права та допустимість дії на Te. Статуси pending/executed/rejected, причина відхилення зберігається. API не виконує gameplay domain logic. Контракт SQL та черг — у [WORKER_EVENTS_PERSISTENCE.md](WORKER_EVENTS_PERSISTENCE.md).
 
 ## 35. Realtime / API — тільки архітектурна межа
 
