@@ -34,7 +34,7 @@ Runtime-поля не є game characteristics і не потрапляють д�
 
 1. Завантажити persisted state: direct characteristics, **збережені** computed characteristics, dynamic values на `T0`, службовий `T0` і необхідні references.
 2. Перейти в режим initialization. У цьому режимі getter computed characteristic повертає **її збережене значення**, а не виконує формулу.
-3. Довести всі dynamic characteristics від `T0` до `Te` за їхнім законом зміни, використовуючи лише власні збережені direct/computed parameters та dynamic state. Жодних звернень до пов'язаних моделей. Повторний advance у цій GameEvent заборонений.
+3. Довести всі dynamic characteristics від `T0` до `Te` за універсальною лінійною формулою `X(Te) = X(T0) + saved_rate * (Te - T0)`, використовуючи лише власний збережений state (з урахуванням технічного масштабу). Жодних звернень до пов'язаних моделей. Повторний advance у цій GameEvent заборонений.
 4. Зафіксувати `initial_external_signature` **до перемикання getter-ів у звичайний режим**, відповідно до baseline, визначеного архітектурою. Значення signature повинне відображати стан моделі після temporal advance, але до змін `event_action()`; при цьому computed getters усе ще повертають persisted computed values.
 5. Завершити initialization: перемкнути getter computed characteristics у звичайний режим. З цього моменту їхні збережені значення **не використовуються при читанні**. Жодного computed cache немає.
 
@@ -63,6 +63,8 @@ Runtime-поля не є game characteristics і не потрапляють д�
 Persistence layer фіксує `deleted_event_id`, прибирає видалену модель з активних SQL-проєкцій/вибірок, скасовує її майбутні активні trigger checks і забезпечує інвалідацію залежностей **активних** моделей, на які вплинуло зникнення зв'язків. Для цього можна використати знімок зв'язків **до** видалення як технічну інформацію, але жодна доменна логіка видаленої моделі не виконується. Зворотне відновлення моделі — тільки через rewind, не через звичайний `create()` або `get()`.
 
 ## 4. Getter characteristics
+
+Доменний код використовує характеристики як властивості PHP: `$this->food`, `$this->food -= $amount`, `$this->army`, `$this->army_id`. Базовий `Model` обов'язково реалізує `__get()` і `__set()`, які делегують до `getCharacteristic()` / `setCharacteristic()`. Явні методи залишаються для інфраструктури та динамічних імен. Невідомі характеристики і запис read-only значень викликають exception. Генеруємо PHPDoc `@property` / `@property-read` для IDE та статичного аналізу. Мутація масивів через `[]` не підтримується; потрібне присвоєння через setter.
 
 Універсальний getter визначає категорію характеристики за declaration конкретної Model:
 
@@ -161,14 +163,16 @@ protected static function triggers(): array
 Інших параметрів у декларації немає: ні спеціального виду progress trigger, ні назви відстежуваної характеристики, ні пріоритету. За назвою `{name}` визначаються методи конкретної Model:
 
 - **Обидва типи:** `check_trigger_{name}(): int|false` — чиста перевірка/прогноз; `on_trigger_{name}(): void` — доменна дія в окремій GameEvent.
-- **Лише `state`:** `state_trigger_{name}(): bool` — поточне значення відстежуваної умови. Інфраструктура зберігає попередній boolean окремо від domain characteristics та реагує на обидва переходи `false -> true` і `true -> false`. **Під час створення моделі** початковий стан лише запам'ятовується: початкове `true` не викликає `on_trigger_*`.
+- **Лише `state`:** `state_trigger_{name}(): bool` — поточне значення відстежуваної умови. Інфраструктура зберігає попередній boolean у `model_states.trigger_states` окремо від domain characteristics та реагує на обидва переходи `false -> true` і `true -> false`. **Під час створення моделі** початковий стан лише запам'ятовується: початкове `true` не викликає `on_trigger_*`.
 - **`event`:** previous boolean state не використовується; кожне актуальне настання події обробляється окремо.
 
 Після DFS worker перевіряє тригери **усіх initialized моделей**, включно з ініціалізованими під час DFS та trigger checks. Універсальний `Model::check_all_triggers()` перебирає `triggers()` і викликає відповідні методи. Кожен `state` trigger відстежує **рівно одну boolean-умову**: незалежні стани (наприклад, заповнення складу окремими ресурсами) декларуються окремими тригерами.
 
-`check_trigger_*` нічого не змінює в game state. Результат: `false/null/-1` — немає прогнозу, `N>0` — перевірка через `N` мілісекунд Game Time, `N=0` — окрема перевірка на тому самому `Te`. Для `state` фактичне спрацювання потребує переходу boolean state, для `event` — актуальності події. Планування виконує infrastructure; `on_trigger_*` виконується тільки як `event_action()` окремої GameEvent.
+`check_trigger_*` нічого не змінює в game state. Результат: `false` — немає прогнозу, `N>0` — перевірка через `N` мілісекунд Game Time, `N=0` — окрема перевірка на тому самому `Te`. Для `state` фактичне спрацювання потребує переходу boolean state, для `event` — актуальності події. Планування виконує infrastructure; `on_trigger_*` виконується тільки як `event_action()` окремої GameEvent.
 
 Однотипні `check_trigger_*` можуть викликати спільний `protected` helper базового `Model`, наприклад `check_progress_trigger('remaining_time')` для dynamic-характеристики залишку роботи. Конкретний `check_trigger_*` залишається обов'язковою точкою входу; жодних параметрів helper-а в декларації тригера немає.
+
+Для довготривалих процесів використовуємо `remaining_time` у мілісекундах Game Time, логічний `remaining_time_rate = -1` під час роботи та `0` під час паузи. Обмеження значень і поведінку на межах визначає доменна логіка конкретних тригерів; універсального clamp немає.
 
 ## 10. Commit / persistence
 
@@ -179,9 +183,9 @@ protected static function triggers(): array
 3. **Актуальні computed characteristics:** формули викликаються під час підготовки до збереження, їхні результати записуються як persisted values для наступної GameEvent. Це не кеш поточної події.
 4. Typed references і вкладені структури в серіалізованому вигляді.
 5. `Flush` усіх ще не синхронізованих `fk` / `list-junction` проєкцій (і перевірку їхньої узгодженості) до фінального commit; якщо раніше був залежний SQL lookup, потрібні проєкції вже синхронізовані перед ним.
-6. History snapshot, якщо ввімкнено.
+6. Повний незмінний запис `model_states` для кожної ініціалізованої моделі, навіть якщо її характеристики не змінилися, з оновленням `current_state_id`. `trigger_states` — JSONB попередніх boolean-станів state triggers. Історія обов'язкова, без автоматичного очищення. Для логічно видаленої моделі зберігається останній доступний стан та lifecycle; її формули після видалення не викликаються.
 
-Збереження всіх змінених моделей, projection fields, scheduled trigger checks, статусу GameEvent і history snapshots — **одна узгоджена транзакція**. Не допускається частковий commit. Базова Model не виконує незалежний SQL commit усередині domain method.
+Збереження всіх ініціалізованих моделей, projection fields, scheduled trigger checks, статусу GameEvent і history snapshots — **одна узгоджена транзакція**. Не допускається частковий commit. Базова Model не виконує незалежний SQL commit усередині domain method.
 
 ## 11. Контракт API `Model` та `EventContext`
 
@@ -212,7 +216,9 @@ abstract class Model
     final public function id(): int;
     final public function context(): EventContext;
 
-    // Controlled characteristic access; __get/__set may delegate here.
+    // Controlled characteristic access; magic properties delegate here.
+    final public function __get(string $name): mixed;
+    final public function __set(string $name, mixed $value): void;
     final public function getCharacteristic(string $name): mixed;
     final public function setCharacteristic(string $name, mixed $value): void;
 
@@ -229,7 +235,7 @@ abstract class Model
 - Невідома характеристика, неправильний тип, відсутнє обов'язкове значення, запис `computed`/`computed-relation` та порушення фаз життєвого циклу викликають явний exception. Помилка всередині `on_create()`, DFS, trigger check чи persistence **перериває GameEvent і відкочує транзакцію**; не приховувати її значеннями за замовчуванням.
 - Доменні моделі не отримують прямого доступу до SQL, commit/rollback, SQL projections або службового реєстру. Вони використовують `context()->get/find/create/delete` і свої контрольовані характеристики; спеціальні `custom` relationship resolvers є явно оголошеним інфраструктурним винятком і виконують лише читання через дозволений query interface.
 - `Model` відповідає за getters/setters, власний lifecycle, state, `external_signature`, DFS та підготовку snapshot. `EventContext` — за ідентичність, фазу GameEvent, створення/видалення, реєстр і координацію. Persistence layer — за ID, SQL-транзакцію, state snapshots, relationship projections, soft deletion та rewind. Worker — за порядок фаз і вибір подій.
-- `setCharacteristic()` використовується для `direct` і дозволених `dynamic` значень. Віртуальні relationship `*_id` і wrappers делегують до цього самого контрольованого механізму; доступ через magic properties, якщо реалізований, має тотожну семантику.
+- `setCharacteristic()` використовується для `direct` і дозволених `dynamic` значень. Віртуальні relationship `*_id` і wrappers делегують до цього самого контрольованого механізму; доступ через magic properties має тотожну семантику.
 
 ## 12. Перевірки для реалізації
 
